@@ -31,18 +31,19 @@ namespace ClinicaDocMais.Controllers
             return listaPaciente;
         }
 
-        [HttpGet("buscaPaciente/{id}")]
-        public PacienteModel? buscarPaciente(string id)
+        [HttpGet("buscaPaciente/{nome}")]
+        public async Task<IActionResult> BuscarPaciente(string nome)
         {
-            foreach (var paciente in listaPaciente)
+            try
             {
-                if(paciente.cpf == id)
-                {
-                    return paciente;
-                }
-            }
+                var listaBuscaPaciente = await _context.Pacientes.Where(p => p.nome.Contains(nome)).ToListAsync();
+                return Ok(listaBuscaPaciente);
 
-            return null;
+            }catch(Exception ex)
+            {
+                return BadRequest("Erro. " + ex.Message);
+            }
+               
         }
 
         [HttpPut("editarPaciente/{id}")]
@@ -66,17 +67,26 @@ namespace ClinicaDocMais.Controllers
         }
 
         [HttpDelete("deletarPaciente/{id}")]
-        public string deletarPaciente(string id)
+        public async Task<IActionResult> deletarPaciente(string id)
         {
-            foreach (var paciente in listaPaciente)
+            try
             {
-                if (paciente.cpf==id)
+                PacienteModel? pacienteEncontrado = await _context.Paciente.FindAsync(cpf);
+                if (pacienteEncontrado == null)
                 {
-                    listaPaciente.Remove(paciente);
-                    return $"Paciente com cpf: {id} deletado com sucesso";
+                    _context.Pacientes.Remove(pacienteEncontrado);
+                    await _context.SaveChangesAsync();
+                    return NoContent();
                 }
+                else
+                {
+                    throw new Exception($"Paciente de CPF: {id} não existe");
+                }
+            } 
+            catch (Exception ex)
+            {
+                return BadRequest{"Erro. " + ex.Message};
             }
-            return "Paciente não encontrado";
         }
     }
 }
